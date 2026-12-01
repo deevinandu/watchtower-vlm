@@ -1,13 +1,16 @@
 # CURRENT CONTEXT & STATE
-**Active Milestone:** M14 (Launch Integration Test). M11, the real dataset, is still waiting on data from the user.
-**Last Completed Action:** M13, rosbag evaluation, is done.
-- `watchtower_vlm/bag_evaluate.py` (`ros2 run watchtower_vlm evaluate_bag <bags...> --labels labels.csv`):
-  - `read_frames()` uses `rosbag2_py.SequentialReader`, taking the storage id from `metadata.yaml`, and handles Image or CompressedImage. It samples on a fixed schedule at `--sample-hz` and resyncs after gaps; t is relative to the bag's first image.
-  - `infer_bag()` runs `evaluate_many` once per sampled frame, keeping max confidence over prompts. `simulate()` reuses the node's vote deque and `EStopLatch`.
-  - `score()` gives per-bag events, detection delay (including inference latency), release lag, false trips, stop_outside_s and the frame confusion matrix. `combine()` aggregates; `sweep()` covers the vote_window × threshold × clear_frames product, sorted by detected desc, false_trips, stop_outside_s, delay.
-- Labels CSV: `bag,start,end` in seconds. A label naming a bag that was not given is an error.
-- Not simulated: the camera watchdog, model failure and the startup grace period.
-- Tests: 45 pass (6 new in `test_bag_evaluate.py`; they write real sqlite3 bags with `rosbag2_py.SequentialWriter`).
-- Live replay of a synthetic 20 s bag (puddle 6–12 s, transformers, 3 Hz): every configuration caught the event with 0 false trips. Delay 0.17 s at vote_window 1 and 0.56 s at vote_window 3. Release 0.17 s at clear_frames 1 and 0.86 s at clear_frames 3.
-**Current Blockers:** No real recorded bags or labelled frames (M11). All tuning numbers so far are synthetic.
-**Next Immediate Step:** M14. Add a `launch_testing` test (needs `launch_testing`/`launch_testing_ros`, available in Humble) that launches `watchtower.launch.py`, or a test launch with a fake-engine entry point so no model is loaded. Check that `/watchtower/e_stop`, `~/status`, `/diagnostics` and `~/reset` exist, that parameters load from the YAML, and that fail-safe triggers when the model can't load (e.g. backend llamacpp with a nonexistent gguf_file).
+**Active Milestone:** M11 (Real-World Dataset). It is blocked on data from the user. Every other milestone (M1–M10, M12–M14) is complete.
+**Last Completed Action:** M14, the launch integration test, is done.
+- `test/test_launch.py` (launch_testing, collected by pytest as one item): includes the installed `watchtower.launch.py` with `model_path:=/nonexistent/moondream` and `confidence_threshold:=0.7`, with `HF_HUB_OFFLINE=1` set so it fails in about 2 s and never uses the network. It checks:
+  - parameters from YAML (clear_frames 3) and from launch args;
+  - while frames are published: status `model_failed`, E-Stop true, and diagnostics ERROR "VLM failed to load";
+  - `~/reset` refused;
+  - a clean exit code (0/-2/-15).
+- Mutation-checked: disabling the fail-safe in the node makes the launch test fail.
+- Test deps `launch_testing` and `launch_testing_ros` were added to package.xml.
+- Tests: 46 pass (the launch test counts as one; `launch_test` shows 3 + 1 shutdown).
+**Current Blockers:** M11 needs real labelled frames (anomaly/ and normal/) or recorded bags with a `bag,start,end` labels CSV, from the target robot or a public dataset.
+**Next Immediate Step:** When data arrives:
+  1. Run `evaluate` on the frames to compare prompts and backend (transformers vs llamacpp Q4_K_M).
+  2. Run `evaluate_bag` on the bags at the node's real inference_hz to choose `vote_window` and `clear_frames`.
+  3. Commit the chosen defaults to `config/watchtower.yaml` with the evidence in the README.

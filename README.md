@@ -150,5 +150,8 @@ The camera watchdog and model failures are not simulated.
 ## Test
 
 ```bash
-cd src/watchtower_vlm && python3 -m pytest test
+cd src/watchtower_vlm && python -m pytest test          # unit + node + launch tests
+launch_test test/test_launch.py                         # launch test with per-test output
 ```
+
+`test_launch.py` starts the installed `watchtower.launch.py` with an unloadable model, offline. It checks that YAML and launch-argument parameters load, that the E-Stop, status and diagnostics take the fail-safe path, that `~/reset` is refused, and that the node shuts down cleanly. No model download is needed.

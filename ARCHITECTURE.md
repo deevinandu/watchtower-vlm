@@ -38,5 +38,5 @@
       Quantize the moondream2 text model to Q4/Q5/Q8 GGUF, add a `quantize` tool, and re-benchmark CPU and GPU latency plus answer drift against f16, for edge (CPU/Jetson) targets.
 - [x] **M13: Rosbag Evaluation**
       Let `evaluate` replay labelled rosbags through the full decision path (vote_window, latch, clear_frames), so the temporal parameters can be tuned on video.
-- [ ] **M14: Launch Integration Test**
+- [x] **M14: Launch Integration Test**
       `launch_testing` test that starts `watchtower.launch.py` with a fake engine and checks topics, services, parameters and fail-safe behaviour.
