@@ -28,6 +28,7 @@ setup(
             'benchmark = watchtower_vlm.benchmark:main',
             'evaluate = watchtower_vlm.evaluate:main',
             'quantize = watchtower_vlm.quantize:main',
+            'evaluate_bag = watchtower_vlm.bag_evaluate:main',
         ],
     },
 )

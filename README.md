@@ -122,6 +122,31 @@ ros2 run watchtower_vlm evaluate dataset/ \
 
 With more than one prompt, an extra **ANY** row shows the OR-combined result, which is what the node acts on. The report gives one row per prompt with TP/FP/FN/TN, precision, recall, false-positive rate, the number of ambiguous answers and mean latency. `--csv` writes per-image answers so you can inspect individual misses. The model answers yes/no, so each frame's confidence is only 0, 1 or `--ambiguous-confidence`. A threshold sweep only becomes meaningful with `vote_window > 1` on video.
 
+## Evaluate on recorded video (rosbags)
+
+The single-image report can't show what `vote_window` and `clear_frames` do. `evaluate_bag` replays recorded bags through the node's own vote window and E-Stop latch:
+
+```bash
+ros2 run watchtower_vlm evaluate_bag bags/run1 bags/run2 --labels labels.csv \
+  --sample-hz 3 --vote-window 1 2 3 5 --clear-frames 1 3 5 --csv frames.csv
+```
+
+- **Labels:** `labels.csv` has `bag,start,end` rows marking anomaly intervals, in seconds from each bag's first image. `bag` is the bag folder name, and bags with no rows count as all-normal.
+- **Topic:** `--topic` accepts `sensor_msgs/Image` or `CompressedImage`.
+- **Sampling:** the VLM runs once per sampled frame. Set `--sample-hz` to the node's real `inference_hz` from `/watchtower_vlm/status`, because the node drops the frames it can't keep up with. Every parameter combination then reuses those cached answers, so the sweep costs no extra inference.
+- **Output:** one row per combination, best first: most events caught, then fewest false trips. The columns are:
+
+| Column | Meaning |
+|---|---|
+| `events` | anomaly intervals with at least one E-Stop inside them |
+| `delay_s` | mean time from an interval's start until the stop takes effect, including inference latency |
+| `release_s` | mean time from an interval's end until the stop releases |
+| `false_trips` | E-Stops that began outside any anomaly interval |
+| `stop_outside_s` | seconds stopped while nothing was wrong (false trips plus release lag) |
+| `recall` / `FPR` | per sampled frame |
+
+The camera watchdog and model failures are not simulated.
+
 ## Test
 
 ```bash
